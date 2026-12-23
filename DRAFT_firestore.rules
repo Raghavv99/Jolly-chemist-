@@ -1,0 +1,353 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net — default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Primitives ----------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email == 'raghvendrasingh9389@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidPharmacyConfig(data) {
+      return data.keys().hasAll([
+          'businessName', 'businessType', 'isRetailStandalone',
+          'addressLine', 'city', 'state', 'country', 'pinCode',
+          'openingHours', 'updatedAt', 'updatedByUid'
+        ]) &&
+        data.keys().hasOnly([
+          'businessName', 'businessType', 'isRetailStandalone',
+          'addressLine', 'city', 'state', 'country', 'pinCode',
+          'openingHours', 'phone', 'email', 'googleMapsUrl', 'publicWebsiteUrl',
+          'provisionalRating', 'provisionalReviewCount', 'aboutSummary',
+          'separateLocationNotice', 'priceListPremisesNotice', 'premisesPhotos',
+          'isBusinessNameVerified', 'isAddressVerified', 'isContactVerified', 'isHoursVerified',
+          'updatedAt', 'updatedByUid', 'updatedByEmail'
+        ]) &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120 &&
+        data.businessType is string && data.businessType.size() >= 2 && data.businessType.size() <= 120 &&
+        data.isRetailStandalone is bool &&
+        data.addressLine is string && data.addressLine.size() <= 260 &&
+        data.city is string && data.city.size() <= 80 &&
+        data.state is string && data.state.size() <= 80 &&
+        data.country is string && data.country.size() <= 80 &&
+        data.pinCode is string && data.pinCode.size() <= 12 && data.pinCode.matches('^[0-9]{0,10}$') &&
+        data.openingHours is string && data.openingHours.size() <= 160 &&
+        isOptionalString(data, 'phone', 32) &&
+        isOptionalString(data, 'email', 160) &&
+        isOptionalString(data, 'googleMapsUrl', 500) &&
+        isOptionalString(data, 'publicWebsiteUrl', 300) &&
+        isOptionalString(data, 'provisionalRating', 20) &&
+        isOptionalNumber(data, 'provisionalReviewCount', 0, 1000000) &&
+        isOptionalString(data, 'aboutSummary', 1000) &&
+        isOptionalString(data, 'separateLocationNotice', 500) &&
+        isOptionalString(data, 'priceListPremisesNotice', 500) &&
+        (!( 'premisesPhotos' in data ) || (
+          data.premisesPhotos is list &&
+          data.premisesPhotos.size() <= 6 &&
+          (data.premisesPhotos.size() == 0 || data.premisesPhotos[0] is map)
+        )) &&
+        isOptionalBool(data, 'isBusinessNameVerified') &&
+        isOptionalBool(data, 'isAddressVerified') &&
+        isOptionalBool(data, 'isContactVerified') &&
+        isOptionalBool(data, 'isHoursVerified') &&
+        isOptionalString(data, 'updatedByEmail', 160) &&
+        data.updatedByUid is string && data.updatedByUid == request.auth.uid &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPharmacistProfile(data) {
+      return data.keys().hasAll([
+          'fullName', 'registrationNumber', 'appointmentStatus',
+          'isVerified', 'updatedAt', 'updatedByUid'
+        ]) &&
+        data.keys().hasOnly([
+          'fullName', 'registrationNumber', 'qualification',
+          'registrationCouncil', 'appointmentStatus', 'photoUrl',
+          'notes', 'isVerified', 'updatedAt', 'updatedByUid'
+        ]) &&
+        data.fullName is string && data.fullName.size() <= 140 &&
+        data.registrationNumber is string && data.registrationNumber.size() <= 80 &&
+        isOptionalString(data, 'qualification', 160) &&
+        isOptionalString(data, 'registrationCouncil', 160) &&
+        data.appointmentStatus in ['pending_verification', 'active', 'vacant'] &&
+        isOptionalString(data, 'photoUrl', 600) &&
+        isOptionalString(data, 'notes', 400) &&
+        data.isVerified is bool &&
+        data.updatedByUid is string && data.updatedByUid == request.auth.uid &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLicenceRecord(data) {
+      return data.keys().hasAll([
+          'registeredName', 'licenceNumbers', 'licenceHolderName',
+          'licensedPremisesAddress', 'isPublicApproved', 'isVerified',
+          'updatedAt', 'updatedByUid'
+        ]) &&
+        data.keys().hasOnly([
+          'registeredName', 'licenceNumbers', 'licenceHolderName',
+          'licensedPremisesAddress', 'issuingAuthority', 'validUntil',
+          'documentReferenceUrl', 'documentReferenceLabel',
+          'isPublicApproved', 'isVerified', 'updatedAt', 'updatedByUid'
+        ]) &&
+        data.registeredName is string && data.registeredName.size() <= 160 &&
+        data.licenceNumbers is list && data.licenceNumbers.size() <= 10 &&
+        (data.licenceNumbers.size() == 0 || (data.licenceNumbers[0] is string && data.licenceNumbers[0].size() <= 80)) &&
+        data.licenceHolderName is string && data.licenceHolderName.size() <= 160 &&
+        data.licensedPremisesAddress is string && data.licensedPremisesAddress.size() <= 320 &&
+        isOptionalString(data, 'issuingAuthority', 180) &&
+        isOptionalString(data, 'validUntil', 40) &&
+        isOptionalString(data, 'documentReferenceUrl', 600) &&
+        isOptionalString(data, 'documentReferenceLabel', 160) &&
+        data.isPublicApproved is bool &&
+        data.isVerified is bool &&
+        data.updatedByUid is string && data.updatedByUid == request.auth.uid &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMedicine(data) {
+      return data.keys().hasAll([
+          'brandName', 'genericName', 'category', 'manufacturer',
+          'availability', 'isDemo', 'lastStockUpdatedAt', 'updatedAt', 'updatedByUid'
+        ]) &&
+        data.keys().hasOnly([
+          'brandName', 'genericName', 'category', 'manufacturer',
+          'dosageForm', 'packSize', 'availability', 'isDemo', 'notes',
+          'lastStockUpdatedAt', 'updatedAt', 'updatedByUid'
+        ]) &&
+        data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 140 &&
+        data.genericName is string && data.genericName.size() >= 1 && data.genericName.size() <= 200 &&
+        data.category in ['General Medicines', 'Cold & Flu', 'First Aid', 'Personal Care', 'Healthcare Essentials'] &&
+        data.manufacturer is string && data.manufacturer.size() <= 140 &&
+        isOptionalString(data, 'dosageForm', 80) &&
+        isOptionalString(data, 'packSize', 60) &&
+        data.availability in ['in_stock', 'low_stock', 'out_of_stock', 'pending_verification'] &&
+        data.isDemo is bool &&
+        isOptionalString(data, 'notes', 240) &&
+        data.lastStockUpdatedAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedByUid is string && data.updatedByUid == request.auth.uid;
+    }
+
+    function isValidStockUpdateLog(data) {
+      return data.keys().hasAll([
+          'adminUid', 'adminEmail', 'updateType', 'recordsChanged',
+          'previousStockStatus', 'newStockStatus', 'summary', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'adminUid', 'adminEmail', 'updateType', 'recordsChanged',
+          'previousStockStatus', 'newStockStatus', 'summary', 'createdAt'
+        ]) &&
+        data.adminUid is string && data.adminUid == request.auth.uid &&
+        data.adminEmail is string && data.adminEmail.size() <= 160 &&
+        data.updateType in ['single_edit', 'bulk_update', 'csv_import', 'weekly_verification', 'demo_seed'] &&
+        data.recordsChanged is number && data.recordsChanged >= 0 && data.recordsChanged <= 10000 &&
+        data.previousStockStatus is string && data.previousStockStatus.size() <= 300 &&
+        data.newStockStatus is string && data.newStockStatus.size() <= 300 &&
+        data.summary is string && data.summary.size() <= 500 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidInventoryMeta(data) {
+      return data.keys().hasAll([
+          'totalRecords', 'verifiedAvailableCount', 'verifiedOutOfStockCount',
+          'demoCount', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'lastVerifiedStockUpdateAt', 'totalRecords', 'verifiedAvailableCount',
+          'verifiedOutOfStockCount', 'demoCount', 'lastUpdatedByEmail', 'updatedAt'
+        ]) &&
+        (!( 'lastVerifiedStockUpdateAt' in data ) || data.lastVerifiedStockUpdateAt is timestamp || data.lastVerifiedStockUpdateAt == null) &&
+        data.totalRecords is number && data.totalRecords >= 0 && data.totalRecords <= 100000 &&
+        data.verifiedAvailableCount is number && data.verifiedAvailableCount >= 0 && data.verifiedAvailableCount <= 100000 &&
+        data.verifiedOutOfStockCount is number && data.verifiedOutOfStockCount >= 0 && data.verifiedOutOfStockCount <= 100000 &&
+        data.demoCount is number && data.demoCount >= 0 && data.demoCount <= 100000 &&
+        isOptionalString(data, 'lastUpdatedByEmail', 160) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBranch(data) {
+      return data.keys().hasAll([
+          'name', 'area', 'verificationStatus', 'isPublic',
+          'createdAt', 'updatedAt', 'updatedByUid'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'area', 'address', 'licenceNumber', 'verificationStatus',
+          'notes', 'isPublic', 'createdAt', 'updatedAt', 'updatedByUid'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+        data.area is string && data.area.size() <= 140 &&
+        isOptionalString(data, 'address', 300) &&
+        isOptionalString(data, 'licenceNumber', 80) &&
+        data.verificationStatus in ['pending_verification', 'verified', 'separate_entity'] &&
+        isOptionalString(data, 'notes', 400) &&
+        data.isPublic is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.updatedByUid is string && data.updatedByUid == request.auth.uid;
+    }
+
+    function isValidContactInquiry(data) {
+      return data.keys().hasAll([
+          'senderName', 'senderContact', 'subject', 'message', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'senderName', 'senderContact', 'subject', 'message', 'status', 'createdAt'
+        ]) &&
+        data.senderName is string && data.senderName.size() >= 2 && data.senderName.size() <= 100 &&
+        data.senderContact is string && data.senderContact.size() >= 3 && data.senderContact.size() <= 120 &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 140 &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 1000 &&
+        data.status in ['new', 'reviewed'] &&
+        data.createdAt is timestamp;
+    }
+
+    // ---------- Public Transparency Collections ----------
+    match /pharmacyConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(configId) && isValidPharmacyConfig(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidPharmacyConfig(incoming()) && isAdmin() && isValidId(configId) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'businessName', 'businessType', 'isRetailStandalone',
+          'addressLine', 'city', 'state', 'country', 'pinCode',
+          'openingHours', 'phone', 'email', 'googleMapsUrl', 'publicWebsiteUrl',
+          'provisionalRating', 'provisionalReviewCount', 'aboutSummary',
+          'separateLocationNotice', 'priceListPremisesNotice', 'premisesPhotos',
+          'isBusinessNameVerified', 'isAddressVerified', 'isContactVerified', 'isHoursVerified',
+          'updatedAt', 'updatedByUid', 'updatedByEmail'
+        ]);
+      allow delete: if false;
+    }
+
+    match /pharmacistProfile/{profileId} {
+      allow get: if isValidId(profileId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(profileId) && isValidPharmacistProfile(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidPharmacistProfile(incoming()) && isAdmin() && isValidId(profileId) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'registrationNumber', 'qualification',
+          'registrationCouncil', 'appointmentStatus', 'photoUrl',
+          'notes', 'isVerified', 'updatedAt', 'updatedByUid'
+        ]);
+      allow delete: if false;
+    }
+
+    match /licenceRecord/{recordId} {
+      allow get: if isValidId(recordId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(recordId) && isValidLicenceRecord(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidLicenceRecord(incoming()) && isAdmin() && isValidId(recordId) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'registeredName', 'licenceNumbers', 'licenceHolderName',
+          'licensedPremisesAddress', 'issuingAuthority', 'validUntil',
+          'documentReferenceUrl', 'documentReferenceLabel',
+          'isPublicApproved', 'isVerified', 'updatedAt', 'updatedByUid'
+        ]);
+      allow delete: if false;
+    }
+
+    match /inventoryMeta/{metaId} {
+      allow get: if isValidId(metaId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(metaId) && isValidInventoryMeta(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidInventoryMeta(incoming()) && isAdmin() && isValidId(metaId) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'lastVerifiedStockUpdateAt', 'totalRecords', 'verifiedAvailableCount',
+          'verifiedOutOfStockCount', 'demoCount', 'lastUpdatedByEmail', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /medicines/{medicineId} {
+      allow get: if isValidId(medicineId);
+      allow list: if resource.data.isDemo is bool;
+      allow create: if isAdmin() && isValidId(medicineId) && isValidMedicine(incoming()) && incoming().updatedAt == request.time && incoming().lastStockUpdatedAt == request.time;
+      allow update: if isValidMedicine(incoming()) && isAdmin() && isValidId(medicineId) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName', 'genericName', 'category', 'manufacturer',
+          'dosageForm', 'packSize', 'availability', 'isDemo', 'notes',
+          'lastStockUpdatedAt', 'updatedAt', 'updatedByUid'
+        ]);
+      allow delete: if isAdmin() && isValidId(medicineId);
+    }
+
+    match /branches/{branchId} {
+      allow get: if isValidId(branchId) && (resource.data.isPublic == true || isAdmin());
+      allow list: if resource.data.isPublic == true || isAdmin();
+      allow create: if isAdmin() && isValidId(branchId) && isValidBranch(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidBranch(incoming()) && isAdmin() && isValidId(branchId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'area', 'address', 'licenceNumber', 'verificationStatus',
+          'notes', 'isPublic', 'updatedAt', 'updatedByUid'
+        ]);
+      allow delete: if isAdmin() && isValidId(branchId);
+    }
+
+    // ---------- Admin-Only Audit Trail ----------
+    match /stockUpdateLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && isValidStockUpdateLog(incoming()) && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // ---------- PII-Isolated Customer Inquiries ----------
+    match /contactInquiries/{inquiryId} {
+      allow get: if isAdmin() && isValidId(inquiryId);
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId) && isValidContactInquiry(incoming()) && incoming().status == 'new' && incoming().createdAt == request.time;
+      allow update: if isValidContactInquiry(incoming()) && isAdmin() && isValidId(inquiryId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isAdmin() && isValidId(inquiryId);
+    }
+
+    // ---------- Admin RBAC Registry ----------
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+  }
+}

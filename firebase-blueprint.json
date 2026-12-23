@@ -1,0 +1,282 @@
+{
+  "entities": {
+    "PharmacyConfig": {
+      "title": "PharmacyConfig",
+      "description": "Centralized editable configuration and public disclosure details for Jolly Chemist.",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "businessType": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "isRetailStandalone": { "type": "boolean" },
+        "addressLine": { "type": "string", "maxLength": 260 },
+        "city": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "country": { "type": "string", "maxLength": 80 },
+        "pinCode": { "type": "string", "maxLength": 12, "pattern": "^[0-9]{0,10}$" },
+        "openingHours": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 160 },
+        "googleMapsUrl": { "type": "string", "maxLength": 500 },
+        "publicWebsiteUrl": { "type": "string", "maxLength": 300 },
+        "provisionalRating": { "type": "string", "maxLength": 20 },
+        "provisionalReviewCount": { "type": "number" },
+        "aboutSummary": { "type": "string", "maxLength": 1000 },
+        "separateLocationNotice": { "type": "string", "maxLength": 500 },
+        "priceListPremisesNotice": { "type": "string", "maxLength": 500 },
+        "premisesPhotos": { "type": "array" },
+        "isBusinessNameVerified": { "type": "boolean" },
+        "isAddressVerified": { "type": "boolean" },
+        "isContactVerified": { "type": "boolean" },
+        "isHoursVerified": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedByEmail": { "type": "string", "maxLength": 160 }
+      },
+      "required": [
+        "businessName",
+        "businessType",
+        "isRetailStandalone",
+        "addressLine",
+        "city",
+        "state",
+        "country",
+        "pinCode",
+        "openingHours",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "PharmacistProfile": {
+      "title": "PharmacistProfile",
+      "description": "Appointed registered pharmacist profile for regulatory disclosure.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "maxLength": 140 },
+        "registrationNumber": { "type": "string", "maxLength": 80 },
+        "qualification": { "type": "string", "maxLength": 160 },
+        "registrationCouncil": { "type": "string", "maxLength": 160 },
+        "appointmentStatus": { "type": "string", "enum": ["pending_verification", "active", "vacant"] },
+        "photoUrl": { "type": "string", "maxLength": 600 },
+        "notes": { "type": "string", "maxLength": 400 },
+        "isVerified": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "fullName",
+        "registrationNumber",
+        "appointmentStatus",
+        "isVerified",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "LicenceRecord": {
+      "title": "LicenceRecord",
+      "description": "Drug licence and premises compliance record.",
+      "type": "object",
+      "properties": {
+        "registeredName": { "type": "string", "maxLength": 160 },
+        "licenceNumbers": { "type": "array" },
+        "licenceHolderName": { "type": "string", "maxLength": 160 },
+        "licensedPremisesAddress": { "type": "string", "maxLength": 320 },
+        "issuingAuthority": { "type": "string", "maxLength": 180 },
+        "validUntil": { "type": "string", "maxLength": 40 },
+        "documentReferenceUrl": { "type": "string", "maxLength": 600 },
+        "documentReferenceLabel": { "type": "string", "maxLength": 160 },
+        "isPublicApproved": { "type": "boolean" },
+        "isVerified": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "registeredName",
+        "licenceNumbers",
+        "licenceHolderName",
+        "licensedPremisesAddress",
+        "isPublicApproved",
+        "isVerified",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "Medicine": {
+      "title": "Medicine",
+      "description": "Medicine availability directory entry (clearly separating DEMO records from verified store inventory).",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "genericName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": {
+          "type": "string",
+          "enum": ["General Medicines", "Cold & Flu", "First Aid", "Personal Care", "Healthcare Essentials"]
+        },
+        "manufacturer": { "type": "string", "maxLength": 140 },
+        "dosageForm": { "type": "string", "maxLength": 80 },
+        "packSize": { "type": "string", "maxLength": 60 },
+        "availability": {
+          "type": "string",
+          "enum": ["in_stock", "low_stock", "out_of_stock", "pending_verification"]
+        },
+        "isDemo": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 240 },
+        "lastStockUpdatedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "brandName",
+        "genericName",
+        "category",
+        "manufacturer",
+        "availability",
+        "isDemo",
+        "lastStockUpdatedAt",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "StockUpdateLog": {
+      "title": "StockUpdateLog",
+      "description": "Immutable weekly inventory update audit log entry.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string", "maxLength": 128 },
+        "adminEmail": { "type": "string", "maxLength": 160 },
+        "updateType": { "type": "string", "enum": ["single_edit", "bulk_update", "csv_import", "weekly_verification", "demo_seed"] },
+        "recordsChanged": { "type": "number" },
+        "previousStockStatus": { "type": "string", "maxLength": 300 },
+        "newStockStatus": { "type": "string", "maxLength": 300 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "adminUid",
+        "adminEmail",
+        "updateType",
+        "recordsChanged",
+        "previousStockStatus",
+        "newStockStatus",
+        "summary",
+        "createdAt"
+      ]
+    },
+    "InventoryMeta": {
+      "title": "InventoryMeta",
+      "description": "Public summary metadata for stock update timestamps and weekly compliance checks.",
+      "type": "object",
+      "properties": {
+        "lastVerifiedStockUpdateAt": { "type": "string", "format": "date-time" },
+        "totalRecords": { "type": "number" },
+        "verifiedAvailableCount": { "type": "number" },
+        "verifiedOutOfStockCount": { "type": "number" },
+        "demoCount": { "type": "number" },
+        "lastUpdatedByEmail": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "totalRecords",
+        "verifiedAvailableCount",
+        "verifiedOutOfStockCount",
+        "demoCount",
+        "updatedAt"
+      ]
+    },
+    "Branch": {
+      "title": "Branch",
+      "description": "Separately tracked premises record so similarly named listings are never merged without licence verification.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "area": { "type": "string", "maxLength": 140 },
+        "address": { "type": "string", "maxLength": 300 },
+        "licenceNumber": { "type": "string", "maxLength": 80 },
+        "verificationStatus": { "type": "string", "enum": ["pending_verification", "verified", "separate_entity"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedByUid": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "name",
+        "area",
+        "verificationStatus",
+        "isPublic",
+        "createdAt",
+        "updatedAt",
+        "updatedByUid"
+      ]
+    },
+    "ContactInquiry": {
+      "title": "ContactInquiry",
+      "description": "Customer message submitted from the public contact section. Readable exclusively by admins.",
+      "type": "object",
+      "properties": {
+        "senderName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "senderContact": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["new", "reviewed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "senderName",
+        "senderContact",
+        "subject",
+        "message",
+        "status",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin account marker document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin", "owner"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/pharmacyConfig/{configId}": {
+      "schema": { "$ref": "#/entities/PharmacyConfig" },
+      "description": "Publicly readable pharmacy disclosure configuration; write restricted to verified admins."
+    },
+    "/pharmacistProfile/{profileId}": {
+      "schema": { "$ref": "#/entities/PharmacistProfile" },
+      "description": "Publicly readable pharmacist profile disclosure; write restricted to verified admins."
+    },
+    "/licenceRecord/{recordId}": {
+      "schema": { "$ref": "#/entities/LicenceRecord" },
+      "description": "Publicly readable drug licence disclosure; write restricted to verified admins."
+    },
+    "/medicines/{medicineId}": {
+      "schema": { "$ref": "#/entities/Medicine" },
+      "description": "Public medicine directory; demo entries are flagged explicitly; write restricted to verified admins."
+    },
+    "/stockUpdateLogs/{logId}": {
+      "schema": { "$ref": "#/entities/StockUpdateLog" },
+      "description": "Immutable weekly inventory audit trail; read and create restricted to verified admins."
+    },
+    "/inventoryMeta/{metaId}": {
+      "schema": { "$ref": "#/entities/InventoryMeta" },
+      "description": "Public stock summary counters and last verified update timestamp; write restricted to verified admins."
+    },
+    "/branches/{branchId}": {
+      "schema": { "$ref": "#/entities/Branch" },
+      "description": "Separate premises tracking; public read limited to isPublic == true; write restricted to verified admins."
+    },
+    "/contactInquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/ContactInquiry" },
+      "description": "PII-bearing customer inquiry inbox; public create only, read/update/delete restricted to verified admins."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role documents; read restricted to self or existing admin; writes restricted to console/owner."
+    }
+  }
+}

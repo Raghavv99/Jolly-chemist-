@@ -1,0 +1,6 @@
+{
+  "name": "Jolly Chemist — Digital Pharmacy",
+  "description": "Public transparency portal, medicine availability directory, regulatory compliance registry, and pharmacy administration console for Jolly Chemist in Etawah, Uttar Pradesh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
